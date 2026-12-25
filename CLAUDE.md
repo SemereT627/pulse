@@ -46,6 +46,8 @@ Next.js 16 (App Router, **Cache Components on**, `proxy.ts` instead of middlewar
 - Repo moved 2026-10-31 from `semere-wazza/pulse` (deleted) to `SemereT627/pulse`; `origin` is SSH (`git@github.com:SemereT627/pulse.git`), which logs in as SemereT627. The data PAT still belongs to `semere-wazza`, so reports are unaffected.
 - Commit and push to `main` after a change is verified. Commit messages: one line only, no description, no trailer (no co-author line).
 
+- `lib/isolation.test.ts` runs every server action, the cron and every page as one user on an in-memory Postgres (PGlite, real migrations) and checks a second user's data is never read, sent or changed. A new action or table fails it until added there; add new pages to its `pages` list by hand.
+
 ## Commands
 
 `pnpm dev` · `pnpm test` · `pnpm lint` · `pnpm build` · `pnpm db:generate` / `pnpm db:migrate` (reads `.env.local`)
@@ -65,4 +67,4 @@ Ops notes:
 - `.smoke/` scripts predate multi-user (they assume env AI keys and a single user) and need updating before use.
 - Email (Resend) is paused by choice: the user copies the summary/Markdown from Reports. Don't build it unless asked.
 
-Shipped 2026-11-14/15: period summaries, read-only GitHub App sign-in. Later: test that two users can't see each other's data (on a Neon branch), snapshot retention (skipped 2026-11-15: whole DB 8.9 MB of 512 MB, snapshots 392 kB; revisit past ~100 MB), failure alerts, landing page.
+Shipped 2026-11-14/15: period summaries, read-only GitHub App sign-in. Shipped 2026-12-25: failure notice, weekly notes, backup AI provider, two-user isolation tests. Later: snapshot retention (skipped 2026-11-15: whole DB 8.9 MB of 512 MB, snapshots 392 kB; revisit past ~100 MB), landing page.
