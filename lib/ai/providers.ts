@@ -107,6 +107,9 @@ export const modelFor = (settings: Pick<Settings, "aiProvider" | "aiModel">) =>
 export const aiReady = (settings: Pick<Settings, "aiEnabled" | "aiProvider">, keys: AiKeys) =>
   settings.aiEnabled && !!keys[settings.aiProvider];
 
+/** The prompt is over the model's or plan's size limit (Groq's free tier: 8,000 tokens per minute). */
+export class PromptTooLargeError extends Error {}
+
 export type Completion = { system: string; user: string; maxTokens: number };
 
 export async function complete(id: ProviderId, apiKey: string | undefined, model: string, req: Completion): Promise<string> {
@@ -169,6 +172,8 @@ async function completeOpenAiCompatible(id: ProviderId, apiKey: string, model: s
     await new Promise((r) => setTimeout(r, waitMs));
     res = await send();
   }
+  if (res.status === 413)
+    throw new PromptTooLargeError(`There's too much activity here for ${model} on your ${p.label} plan. Pick another model or provider in Settings.`);
   if (!res.ok) throw new Error(await apiError(p.label, res, model));
 
   type Choice = { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string };

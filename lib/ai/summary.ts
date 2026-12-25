@@ -1,7 +1,14 @@
 import type { Settings } from "@/db/schema";
 import type { WeekStats } from "@/lib/report/types";
 
-const MAX_COMMITS_PER_REPO = 40;
+/** How much detail prompts carry, fullest first; smaller ones are for providers that reject the full prompt as too large. */
+export const PROMPT_SIZES = [
+  { prBody: 400, commits: 40, week: 2500 },
+  { prBody: 120, commits: 15, week: 1000 },
+  { prBody: 0, commits: 5, week: 400 },
+] as const;
+
+export type PromptSize = (typeof PROMPT_SIZES)[number];
 
 export type PromptOptions = Pick<Settings, "aiTone" | "aiLength" | "aiInstructions">;
 
@@ -29,19 +36,19 @@ export function systemPrompt(opts: PromptOptions): string {
 }
 
 /** Activity as plain text for the prompt, adapted from weekly-report.py's build_email_prompt. */
-export function activityPrompt(stats: WeekStats): string {
+export function activityPrompt(stats: WeekStats, size: PromptSize = PROMPT_SIZES[0]): string {
   return stats.repos
     .map((r) => {
       const parts = [`Repo '${r.repo}':`];
       for (const pr of r.prs) {
         let line = `- PR #${pr.number} (${pr.status}): ${pr.title}`;
-        if (pr.body) line += `\n  ${pr.body.slice(0, 400).replace(/\s+/g, " ")}`;
+        if (pr.body && size.prBody) line += `\n  ${pr.body.slice(0, size.prBody).replace(/\s+/g, " ")}`;
         parts.push(line);
       }
       if (r.commits.length) {
         parts.push("Commits:");
-        parts.push(...r.commits.slice(0, MAX_COMMITS_PER_REPO).map((c) => `- ${c.message}`));
-        if (r.commits.length > MAX_COMMITS_PER_REPO) parts.push(`- (and ${r.commits.length - MAX_COMMITS_PER_REPO} more)`);
+        parts.push(...r.commits.slice(0, size.commits).map((c) => `- ${c.message}`));
+        if (r.commits.length > size.commits) parts.push(`- (and ${r.commits.length - size.commits} more)`);
       }
       if (r.reviews.length) {
         parts.push("Reviewed:");
@@ -53,9 +60,9 @@ export function activityPrompt(stats: WeekStats): string {
     .join("\n\n");
 }
 
-export function userPrompt(stats: WeekStats, previousNarrative: string | null): string {
+export function userPrompt(stats: WeekStats, previousNarrative: string | null, size?: PromptSize): string {
   const previous = previousNarrative ? `Last week's update, for context:\n\n${previousNarrative}\n\n---\n\n` : "";
-  return `${previous}Here is my GitHub activity (pull requests and commits) for the week:\n\n${activityPrompt(stats)}`;
+  return `${previous}Here is my GitHub activity (pull requests and commits) for the week:\n\n${activityPrompt(stats, size)}`;
 }
 
 const PERIOD_LENGTH: Record<Settings["aiLength"], string> = {
@@ -63,9 +70,6 @@ const PERIOD_LENGTH: Record<Settings["aiLength"], string> = {
   medium: "Write 3-5 paragraphs.",
   long: "Write 5-8 paragraphs, with enough detail for someone outside the team.",
 };
-
-// Each week's text is capped so a year of weeks stays within smaller models' context.
-const MAX_WEEK_CHARS = 2500;
 
 export type PeriodWeek = { weekStart: string; weekEnd: string; narrative: string | null; stats: WeekStats };
 
@@ -82,7 +86,7 @@ export function periodSystemPrompt(opts: PromptOptions, periodLabel: string): st
 }
 
 /** One block per week: its written update if there is one, otherwise its pull requests. */
-export function periodUserPrompt(weeks: PeriodWeek[]): string {
+export function periodUserPrompt(weeks: PeriodWeek[], size: PromptSize = PROMPT_SIZES[0]): string {
   const blocks = weeks.map((w) => {
     const t = w.stats.totals;
     const header = `Week ${w.weekStart} to ${w.weekEnd} (${t.commits} commits, ${t.prsMerged} PRs merged, ${t.reviews} reviews):`;
@@ -92,7 +96,7 @@ export function periodUserPrompt(weeks: PeriodWeek[]): string {
           .filter((r) => r.prs.length)
           .map((r) => `${r.repo}: ${r.prs.map((pr) => `${pr.title} (${pr.status})`).join("; ")}`)
           .join("\n") || "(no pull requests)";
-    return `${header}\n${body.slice(0, MAX_WEEK_CHARS)}`;
+    return `${header}\n${body.slice(0, size.week)}`;
   });
   return `Here are my weekly updates and activity:\n\n${blocks.join("\n\n")}`;
 }
