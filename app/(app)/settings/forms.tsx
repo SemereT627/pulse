@@ -68,6 +68,7 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
   const [test, setTest] = useState<{ ok?: string; error?: string }>({});
   const [testing, startTest] = useTransition();
   const current = providers.find((p) => p.id === provider)!;
+  const backups = providers.filter((p) => p.savedKey && p.id !== provider);
   const [removing, startRemove] = useTransition();
 
   const runTest = () =>
@@ -159,6 +160,30 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
             <option key={m} value={m} />
           ))}
         </datalist>
+      </Field>
+      <Field
+        label="Backup provider"
+        htmlFor="aiBackupProvider"
+        hint={
+          backups.length
+            ? "Used on its default model when the main provider fails. It then gets the same activity and notes."
+            : "Save a key for a second provider to use it when the main one fails."
+        }
+      >
+        <select
+          id="aiBackupProvider"
+          name="aiBackupProvider"
+          defaultValue={settings.aiBackupProvider ?? ""}
+          disabled={!backups.length}
+          className={`${field} disabled:opacity-50`}
+        >
+          <option value="">None</option>
+          {backups.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label="Tone" htmlFor="aiTone">
         <select id="aiTone" name="aiTone" defaultValue={settings.aiTone} className={field}>

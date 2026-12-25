@@ -118,7 +118,7 @@ export async function writePeriodSummaryAction(kind: PeriodKind, key: string): P
   const weeks = rows.filter((r) => periodKey(r.weekStart, kind) === key);
   if (weeks.length === 0) return { error: "No saved weekly reports in this period." };
   try {
-    return await generatePeriodNarrative(periodLabel(key), weeks, settings, keys[settings.aiProvider]);
+    return await generatePeriodNarrative(periodLabel(key), weeks, settings, keys);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't write the summary." };
   }

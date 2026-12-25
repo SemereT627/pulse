@@ -38,6 +38,8 @@ const userId = () =>
     .notNull()
     .references(() => users.id, { onDelete: "cascade" });
 
+const AI_PROVIDERS = ["anthropic", "openai", "gemini", "github", "groq", "openrouter", "mistral", "cerebras", "deepseek"] as const;
+
 // One row per user (settings, rate_limit).
 
 export const settings = pgTable("settings", {
@@ -50,9 +52,11 @@ export const settings = pgTable("settings", {
 
   // AI summary. Keys live in ai_keys; these only pick and shape the call.
   aiProvider: text("ai_provider", {
-    enum: ["anthropic", "openai", "gemini", "github", "groq", "openrouter", "mistral", "cerebras", "deepseek"],
+    enum: AI_PROVIDERS,
   }).notNull().default("anthropic"),
   aiModel: text("ai_model"), // null = the provider's default
+  // Opt-in, since it sends activity to a second company: used on its default model when aiProvider fails.
+  aiBackupProvider: text("ai_backup_provider", { enum: AI_PROVIDERS }),
   aiTone: text("ai_tone", { enum: ["professional", "conversational", "concise"] }).notNull().default("professional"),
   aiLength: text("ai_length", { enum: ["short", "medium", "long"] }).notNull().default("medium"),
   aiInstructions: text("ai_instructions"),

@@ -46,6 +46,8 @@ export async function saveSettingsAction(_prev: SaveState, form: FormData): Prom
     const instructions = text(form, "aiInstructions");
     if (!isProviderId(provider) || !tone || !length) return { error: "Pick a provider, tone and length." };
     if (instructions.length > 2000) return { error: "Keep instructions under 2,000 characters." };
+    const backup = text(form, "aiBackupProvider"); // blank = none
+    if (backup && (!isProviderId(backup) || backup === provider)) return { error: "Pick a different provider as the backup." };
     // Write-only: an empty field keeps the saved key.
     const key = text(form, "aiKey");
     if (key.length > 500) return { error: "That API key is too long." };
@@ -59,6 +61,7 @@ export async function saveSettingsAction(_prev: SaveState, form: FormData): Prom
     values = {
       aiProvider: provider,
       aiModel: text(form, "aiModel").slice(0, 200) || null,
+      aiBackupProvider: isProviderId(backup) ? backup : null,
       aiTone: tone,
       aiLength: length,
       aiInstructions: instructions || null,

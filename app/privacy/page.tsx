@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           <ul>
             <li>GitHub, which Pulse asks for your activity.</li>
             <li>
-              The AI provider you pick, and only when a summary is written: Pulse sends that week&apos;s activity and notes with your
+              The AI provider you pick, and your backup provider if you choose one and the first fails. Only when a summary is written: Pulse sends that week&apos;s activity and notes with your
               own key.
             </li>
           </ul>

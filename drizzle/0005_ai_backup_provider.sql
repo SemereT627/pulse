@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "ai_backup_provider" text;

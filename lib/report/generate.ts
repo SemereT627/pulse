@@ -66,7 +66,7 @@ export async function generateReport(
       previous?.narrative ?? null,
       weekNotes,
       settings,
-      keys[settings.aiProvider],
+      keys,
     ));
   }
 
