@@ -21,7 +21,7 @@ Weekly GitHub report for any developer: sign in with GitHub, get your own commit
 
 Next.js 16 (App Router, **Cache Components on**, `proxy.ts` instead of middleware), Tailwind v4, Framer Motion, Auth.js v5 beta, Drizzle + `@neondatabase/serverless`, `@octokit/graphql`, Vitest. pnpm.
 
-- `auth.ts`, `proxy.ts`: sign-in gate; everything except `/api/auth`, `/api/cron`, `/signin`, `/privacy` requires a session. `/privacy` describes what's stored and shared; keep it in step with `auth.ts` scopes and `db/schema.ts`. Server actions re-check with `requireUser()` (`lib/session.ts`).
+- `auth.ts`, `proxy.ts`: sign-in gate; everything except `/api/auth`, `/api/cron`, `/signin`, `/privacy`, `/welcome` requires a session. Signed-out `/` is rewritten to the landing page (`app/welcome`, static, with an invented sample week) by the `authorized` callback in `auth.ts`. `/privacy` describes what's stored and shared; keep it in step with `auth.ts` scopes and `db/schema.ts`. Server actions re-check with `requireUser()` (`lib/session.ts`).
 - `db/schema.ts`: `users` (GitHub id, encrypted tokens), `ai_keys` (per user + provider), `settings` and `rate_limit` (one row per user), `sources` (repos per user + `included` + `extraBranches`), `snapshots` (raw GitHub data per user and week; key `repo:<id>` or `user`), `reports` (one row per user and week).
 - `lib/github/`: `client.ts` (`gh(user, query, vars)` uses the user's token, records their rate limit, flags 401s), `repos.ts` (repo discovery/sync), `activity.ts` (batched commit/release queries, PR/issue search, reviews via contributionsCollection).
 - `lib/report/`: pure `week.ts`, `aggregate.ts`, `markdown.ts` (unit-tested); `load.ts` (snapshot cache: in-progress week refetches after 15 min, branch-config change refetches that repo); `generate.ts` (writes `reports` rows).
@@ -67,4 +67,4 @@ Ops notes:
 - `.smoke/` scripts predate multi-user (they assume env AI keys and a single user) and need updating before use.
 - Email (Resend) is paused by choice: the user copies the summary/Markdown from Reports. Don't build it unless asked.
 
-Shipped 2026-11-14/15: period summaries, read-only GitHub App sign-in. Shipped 2026-12-25: failure notice, weekly notes, backup AI provider, two-user isolation tests. Later: snapshot retention (skipped 2026-11-15: whole DB 8.9 MB of 512 MB, snapshots 392 kB; revisit past ~100 MB), landing page.
+Shipped 2026-11-14/15: period summaries, read-only GitHub App sign-in. Shipped 2026-12-25: failure notice, weekly notes, backup AI provider, two-user isolation tests, landing page. Later: snapshot retention (skipped 2026-11-15: whole DB 8.9 MB of 512 MB, snapshots 392 kB; revisit past ~100 MB).

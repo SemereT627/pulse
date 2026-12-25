@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { signIn } from "@/auth";
 import { Logo } from "@/components/logo";
+import { SignInButton } from "@/components/sign-in-button";
 
 export default function SignInPage({ searchParams }: PageProps<"/signin">) {
   return (
@@ -17,19 +17,7 @@ export default function SignInPage({ searchParams }: PageProps<"/signin">) {
           <SignInError searchParams={searchParams} />
         </Suspense>
 
-        <form
-          action={async () => {
-            "use server";
-            await signIn("github", { redirectTo: "/" });
-          }}
-        >
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
-          >
-            Sign in with GitHub
-          </button>
-        </form>
+        <SignInButton className="w-full" />
 
         <p className="text-xs text-muted">
           Pulse reads your activity through its GitHub app, with read-only access to code, pull requests and issues. It

@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
+import { NextResponse } from "next/server";
 
 declare module "next-auth" {
   interface Session {
@@ -53,8 +54,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
     // Sessions from before multi-user carry no uid: treat them as signed out.
-    authorized({ auth }) {
-      return typeof auth?.user?.userId === "number";
+    authorized({ auth, request }) {
+      if (typeof auth?.user?.userId === "number") return true;
+      // Signed-out visitors get the landing page at `/`; every other page sends them to sign-in.
+      return request.nextUrl.pathname === "/" && NextResponse.rewrite(new URL("/welcome", request.nextUrl));
     },
   },
 });
