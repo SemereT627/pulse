@@ -101,3 +101,6 @@ export type WeekStats = {
   byDay: { date: string; commits: number; prs: number; reviews: number }[];
   repos: RepoActivity[];
 };
+
+/** Longest weekly notes, in characters; small enough to fit every provider's prompt limit. */
+export const MAX_NOTES = 4000;

@@ -60,9 +60,11 @@ export function activityPrompt(stats: WeekStats, size: PromptSize = PROMPT_SIZES
     .join("\n\n");
 }
 
-export function userPrompt(stats: WeekStats, previousNarrative: string | null, size?: PromptSize): string {
+export function userPrompt(stats: WeekStats, previousNarrative: string | null, notes: string | null, size?: PromptSize): string {
   const previous = previousNarrative ? `Last week's update, for context:\n\n${previousNarrative}\n\n---\n\n` : "";
-  return `${previous}Here is my GitHub activity (pull requests and commits) for the week:\n\n${activityPrompt(stats, size)}`;
+  const own = notes ? `My own notes on this week (work GitHub doesn't show, or context; accurate, so work them in):\n\n${notes}\n\n---\n\n` : "";
+  const activity = activityPrompt(stats, size) || "(none)";
+  return `${previous}${own}Here is my GitHub activity (pull requests and commits) for the week:\n\n${activity}`;
 }
 
 const PERIOD_LENGTH: Record<Settings["aiLength"], string> = {

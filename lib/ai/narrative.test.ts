@@ -23,15 +23,16 @@ it("retries with a smaller prompt when the provider says it's too large", async 
     .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "Done." } }] }));
   vi.stubGlobal("fetch", fetch);
 
-  expect((await generateNarrative(stats, null, settings, "key")).text).toBe("Done.");
+  expect((await generateNarrative(stats, null, "Ran the incident review", settings, "key")).text).toBe("Done.");
   const [full, smaller] = fetch.mock.calls.map(([, init]) => init.body as string);
   expect(smaller.length).toBeLessThan(full.length);
   expect(smaller).toContain("Sign updates");
+  expect(smaller).toContain("Ran the incident review");
 });
 
 it("explains the limit when even the smallest prompt is too large", async () => {
   const fetch = vi.fn(async () => new Response("{}", { status: 413 }));
   vi.stubGlobal("fetch", fetch);
-  await expect(generateNarrative(stats, null, settings, "key")).rejects.toThrow("too much activity");
+  await expect(generateNarrative(stats, null, "Ran the incident review", settings, "key")).rejects.toThrow("too much activity");
   expect(fetch).toHaveBeenCalledTimes(3);
 });

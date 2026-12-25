@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { db } from "@/db";
-import { reports } from "@/db/schema";
+import { notes, reports } from "@/db/schema";
 import { aiReady, getAiKeys, noKey } from "@/lib/ai/providers";
 import { generatePeriodNarrative } from "@/lib/ai/narrative";
 import { clearReportError, editedModel, generateReport, getReport, markdownOptions, runAutoReport, savedReports } from "@/lib/report/generate";
@@ -12,6 +12,7 @@ import { failureText } from "@/lib/report/failure";
 import { toMarkdown } from "@/lib/report/markdown";
 import type { WeekStats } from "@/lib/report/types";
 import { expireWeek, getSettings } from "@/lib/report/load";
+import { MAX_NOTES } from "@/lib/report/types";
 import { isValidDate, weekFrom } from "@/lib/report/week";
 import { requireUser } from "@/lib/session";
 
@@ -82,6 +83,27 @@ export async function saveSummaryAction(weekStart: string, text: string): Promis
     if (narrative) await clearReportError(user, weekStart);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't save the summary." };
+  }
+  refresh();
+  return {};
+}
+
+/** Saves the user's notes on a week; blank removes them. */
+export async function saveNotesAction(weekStart: string, text: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (!isValidDate(weekStart)) return { error: "Invalid week" };
+  const body = text.trim();
+  if (body.length > MAX_NOTES) return { error: `That's too long (${MAX_NOTES} characters max).` };
+  try {
+    if (body)
+      await db
+        .insert(notes)
+        .values({ userId: user.id, weekStart, body })
+        .onConflictDoUpdate({ target: [notes.userId, notes.weekStart], set: { body, updatedAt: new Date() } });
+    else await db.delete(notes).where(and(eq(notes.userId, user.id), eq(notes.weekStart, weekStart)));
+  } catch (e) {
+    console.error(`notes: couldn't save for user ${user.id}`, e);
+    return { error: "Couldn't save your notes. Try again." };
   }
   refresh();
   return {};

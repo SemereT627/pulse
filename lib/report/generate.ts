@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { reports, users } from "@/db/schema";
+import { notes, reports, users } from "@/db/schema";
 import { generateNarrative } from "@/lib/ai/narrative";
 import { aiReady, getAiKeys } from "@/lib/ai/providers";
 import { failureText } from "./failure";
@@ -29,6 +29,15 @@ export async function getReport(user: Pick<User, "id">, weekStart: string) {
   return row ?? null;
 }
 
+/** The user's own notes on a week, or null. */
+export async function getNotes(user: Pick<User, "id">, weekStart: string) {
+  const [row] = await db
+    .select({ body: notes.body })
+    .from(notes)
+    .where(and(eq(notes.userId, user.id), eq(notes.weekStart, weekStart)));
+  return row?.body ?? null;
+}
+
 /**
  * Build the week's stats + Markdown (and optionally the AI narrative) and store them in `reports`,
  * one row per week, replaced on rerun. Without `withNarrative`, an existing narrative is kept.
@@ -39,21 +48,23 @@ export async function generateReport(
   trigger: "cron" | "manual",
   opts: { withNarrative?: boolean } = {},
 ) {
-  const [{ stats, fetchError }, existing, settings] = await Promise.all([
+  const [{ stats, fetchError }, existing, settings, weekNotes] = await Promise.all([
     loadWeek(user, week),
     getReport(user, week.startDate),
     getSettings(user),
+    getNotes(user, week.startDate),
   ]);
   // A saved report should reflect GitHub, not whatever happened to be cached when the network dropped.
   if (fetchError) throw new Error(`Couldn't reach GitHub, so the report wasn't saved: ${fetchError}`);
 
   let narrative = existing?.narrative ?? null;
   let narrativeModel = existing?.narrativeModel ?? null;
-  if (opts.withNarrative && stats.repos.length > 0) {
+  if (opts.withNarrative && (stats.repos.length > 0 || weekNotes)) {
     const [previous, keys] = await Promise.all([getReport(user, previousWeek(week).startDate), getAiKeys(user.id)]);
     ({ text: narrative, model: narrativeModel } = await generateNarrative(
       stats,
       previous?.narrative ?? null,
+      weekNotes,
       settings,
       keys[settings.aiProvider],
     ));

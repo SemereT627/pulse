@@ -5,11 +5,12 @@ import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { reports } from "@/db/schema";
 import { ExportButtons } from "@/components/export-buttons";
+import { NotesCard } from "@/components/notes-card";
 import { SummaryCard } from "@/components/summary-card";
 import { EmptyState, LiveDot, OfflineNotice, PageHeader, Panel, Skeleton } from "@/components/ui";
 import { AiKeyNotice } from "@/components/ai-key-notice";
 import { aiReady, getAiKeys, PROVIDERS } from "@/lib/ai/providers";
-import { getReport, isEdited, markdownOptions } from "@/lib/report/generate";
+import { getNotes, getReport, isEdited, markdownOptions } from "@/lib/report/generate";
 import { loadWeek } from "@/lib/report/load";
 import { toMarkdown } from "@/lib/report/markdown";
 import { selectedWeek, type WeekSearchParams } from "@/lib/report/selected";
@@ -34,10 +35,11 @@ export default function ReportsPage({ searchParams }: PageProps<"/reports">) {
 async function Report({ searchParams }: { searchParams: WeekSearchParams }) {
   const user = await currentUser();
   const { settings, now, current, week, isCurrent } = await selectedWeek(user, searchParams);
-  const [{ stats, sources, fetchedAt, fetchError }, report, keys] = await Promise.all([
+  const [{ stats, sources, fetchedAt, fetchError }, report, keys, notes] = await Promise.all([
     loadWeek(user, week),
     getReport(user, week.startDate),
     getAiKeys(user.id),
+    getNotes(user, week.startDate),
   ]);
   const narrative = report?.narrative ?? null;
   const markdown = toMarkdown(stats, week, markdownOptions(user, settings, narrative));
@@ -87,7 +89,7 @@ async function Report({ searchParams }: { searchParams: WeekSearchParams }) {
             <SummaryCard
               weekStart={week.startDate}
               narrative={narrative}
-              hasActivity={stats.repos.length > 0}
+              hasActivity={stats.repos.length > 0 || !!notes}
               isCurrent={isCurrent}
               aiOn={aiOn}
               edited={isEdited(report?.narrativeModel ?? null)}
@@ -97,6 +99,8 @@ async function Report({ searchParams }: { searchParams: WeekSearchParams }) {
                 )
               }
             />
+
+            <NotesCard key={week.startDate} weekStart={week.startDate} notes={notes ?? ""} hasSummary={!!narrative} />
 
             <Panel title="Markdown" action={`${markdown.split("\n").length} lines`}>
               <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-muted">

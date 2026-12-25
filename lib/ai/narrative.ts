@@ -8,11 +8,12 @@ import { periodSystemPrompt, periodUserPrompt, PROMPT_SIZES, systemPrompt, userP
 export async function generateNarrative(
   stats: WeekStats,
   previousNarrative: string | null,
+  notes: string | null,
   settings: Settings,
   apiKey: string | undefined,
 ) {
   const previous = settings.aiUsePrevious ? previousNarrative : null;
-  return write(settings, apiKey, systemPrompt(settings), (size) => userPrompt(stats, previous, size));
+  return write(settings, apiKey, systemPrompt(settings), (size) => userPrompt(stats, previous, notes, size));
 }
 
 /** A month/quarter/year summary from that period's saved weekly reports. */

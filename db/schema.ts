@@ -134,6 +134,18 @@ export const reports = pgTable(
   (t) => [uniqueIndex("reports_user_week").on(t.userId, t.weekStart)],
 );
 
+// The user's own notes on a week, for work GitHub can't show. Fed to the AI summary; never in the Markdown.
+export const notes = pgTable(
+  "notes",
+  {
+    userId: userId(),
+    weekStart: date("week_start").notNull(),
+    body: text("body").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.weekStart] })],
+);
+
 export const rateLimit = pgTable("rate_limit", {
   userId: userId().primaryKey(),
   remaining: integer("remaining").notNull(),
