@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import type { Settings } from "@/db/schema";
+import { ChevronDownIcon } from "@/components/icons";
 import { primaryButtonClass, buttonClass } from "@/components/ui";
 import {
   deleteAccountAction,
@@ -16,6 +17,16 @@ import {
 const field =
   "h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none transition-colors focus:border-muted";
 
+/** A native select with our own arrow, since browsers pin theirs to the edge. */
+function Select(props: React.ComponentProps<"select">) {
+  return (
+    <div className="relative w-full min-w-0">
+      <select {...props} className={`${field} cursor-pointer appearance-none truncate pr-9 disabled:cursor-default disabled:opacity-50`} />
+      <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+    </div>
+  );
+}
+
 /** `savedKey` is masked ("•••• abcd"); the key itself never reaches the browser. */
 type ProviderInfo = { id: Settings["aiProvider"]; label: string; defaultModel: string; hint: string; savedKey: string | null };
 
@@ -24,7 +35,13 @@ function SectionForm({ section, children }: { section: string; children: React.R
   const [dirty, setDirty] = useState(false);
 
   return (
-    <form action={action} onChange={() => setDirty(true)} onSubmit={() => setDirty(false)}>
+    <form
+      action={action}
+      onChange={() => setDirty(true)}
+      onSubmit={() => setDirty(false)}
+      // React resets a form after its action, which puts selects back to the option they first rendered with.
+      onReset={(e) => e.preventDefault()}
+    >
       <input type="hidden" name="section" value={section} />
       <div className="divide-y divide-border">{children}</div>
       <div className="flex items-center justify-end gap-3 border-t border-border px-4 py-3">
@@ -86,7 +103,7 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
     <SectionForm section="ai">
       <Field label="Provider" htmlFor="aiProvider">
         <div className="flex gap-2">
-          <select
+          <Select
             id="aiProvider"
             name="aiProvider"
             value={provider}
@@ -95,7 +112,6 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
               setModels([]);
               setTest({});
             }}
-            className={field}
           >
             {providers.map((p) => (
               <option key={p.id} value={p.id}>
@@ -103,7 +119,7 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
                 {p.savedKey ? "" : " (no key)"}
               </option>
             ))}
-          </select>
+          </Select>
           <button type="button" onClick={runTest} disabled={testing || !current.savedKey} className={`${buttonClass} shrink-0`}>
             {testing ? "Testing…" : "Test"}
           </button>
@@ -125,7 +141,8 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
           <input
             id="aiKey"
             name="aiKey"
-            key={provider}
+            // Remount to clear the pasted key once it's saved.
+            key={`${provider}:${current.savedKey}`}
             type="password"
             autoComplete="off"
             placeholder={current.savedKey ?? "Paste your key"}
@@ -170,12 +187,11 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
             : "Save a key for a second provider to use it when the main one fails."
         }
       >
-        <select
+        <Select
           id="aiBackupProvider"
           name="aiBackupProvider"
           defaultValue={settings.aiBackupProvider ?? ""}
           disabled={!backups.length}
-          className={`${field} disabled:opacity-50`}
         >
           <option value="">None</option>
           {backups.map((p) => (
@@ -183,21 +199,21 @@ export function AiForm({ settings, providers }: { settings: Settings; providers:
               {p.label}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label="Tone" htmlFor="aiTone">
-        <select id="aiTone" name="aiTone" defaultValue={settings.aiTone} className={field}>
+        <Select id="aiTone" name="aiTone" defaultValue={settings.aiTone}>
           <option value="professional">Professional</option>
           <option value="conversational">Conversational</option>
           <option value="concise">Concise</option>
-        </select>
+        </Select>
       </Field>
       <Field label="Length" htmlFor="aiLength">
-        <select id="aiLength" name="aiLength" defaultValue={settings.aiLength} className={field}>
+        <Select id="aiLength" name="aiLength" defaultValue={settings.aiLength}>
           <option value="short">Short · 1-2 paragraphs</option>
           <option value="medium">Medium · 2-4 paragraphs</option>
           <option value="long">Long · 4-6 paragraphs</option>
-        </select>
+        </Select>
       </Field>
       <Field label="Your instructions" htmlFor="aiInstructions" hint="Added to every prompt, e.g. names to use or things to always mention.">
         <textarea
@@ -280,13 +296,13 @@ export function ReportForm({ settings, defaultAuthor, cronTime }: { settings: Se
         </div>
       </Field>
       <Field label="Automatic report day" htmlFor="reportDay" hint={`Runs at ${cronTime} and saves the last finished week.`}>
-        <select id="reportDay" name="reportDay" defaultValue={settings.reportDay} className={field}>
+        <Select id="reportDay" name="reportDay" defaultValue={settings.reportDay}>
           {DAYS.map((d, i) => (
             <option key={d} value={i}>
               {d}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </SectionForm>
   );
@@ -296,13 +312,13 @@ export function WeekForm({ settings, timezones }: { settings: Settings; timezone
   return (
     <SectionForm section="week">
       <Field label="Week starts" htmlFor="weekStartDay" hint="Runs seven days from 00:00 on this day.">
-        <select id="weekStartDay" name="weekStartDay" defaultValue={settings.weekStartDay} className={field}>
+        <Select id="weekStartDay" name="weekStartDay" defaultValue={settings.weekStartDay}>
           {DAYS.map((d, i) => (
             <option key={d} value={i}>
               {d}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label="Timezone" htmlFor="timezone" hint="Changing either one shifts week boundaries; saved reports keep their old weeks.">
         <input
