@@ -24,6 +24,9 @@ export const users = pgTable("users", {
   pat: text("pat"),
   // GitHub answered 401 with the token in use; cleared on the next sign-in or PAT change.
   tokenInvalid: boolean("token_invalid").notNull().default(false),
+  // The last automatic report that failed; cleared once that week's report is saved.
+  reportError: text("report_error"),
+  reportErrorWeek: date("report_error_week"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 });

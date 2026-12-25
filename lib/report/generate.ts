@@ -1,9 +1,10 @@
 import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { reports } from "@/db/schema";
+import { reports, users } from "@/db/schema";
 import { generateNarrative } from "@/lib/ai/narrative";
-import { getAiKeys } from "@/lib/ai/providers";
+import { aiReady, getAiKeys } from "@/lib/ai/providers";
+import { failureText } from "./failure";
 import { getSettings, loadWeek } from "./load";
 import { toMarkdown } from "./markdown";
 import type { WeekStats } from "./types";
@@ -66,7 +67,32 @@ export async function generateReport(
     .values({ userId: user.id, weekStart: week.startDate, ...values })
     .onConflictDoUpdate({ target: [reports.userId, reports.weekStart], set: values })
     .returning();
+  await clearReportError(user, week.startDate);
   return row;
+}
+
+/** The scheduled report, also run by Overview's Retry. A failure is kept on the user so Overview can show it. */
+export async function runAutoReport(user: User, week: WeekWindow) {
+  try {
+    // Keep a summary that's already there (written by hand, or by an earlier run); rewrite it from the report page.
+    const [existing, keys, settings] = await Promise.all([getReport(user, week.startDate), getAiKeys(user.id), getSettings(user)]);
+    return await generateReport(user, week, "cron", { withNarrative: aiReady(settings, keys) && !existing?.narrative });
+  } catch (e) {
+    await db
+      .update(users)
+      .set({ reportError: failureText(e), reportErrorWeek: week.startDate })
+      .where(eq(users.id, user.id))
+      .catch((err) => console.error(`report: couldn't record user ${user.id}'s failure`, err));
+    throw e;
+  }
+}
+
+/** Drops the failure notice if it's about this week. */
+export async function clearReportError(user: Pick<User, "id">, weekStart: string) {
+  await db
+    .update(users)
+    .set({ reportError: null, reportErrorWeek: null })
+    .where(and(eq(users.id, user.id), eq(users.reportErrorWeek, weekStart)));
 }
 
 export function markdownOptions(user: Pick<User, "name" | "login">, settings: Settings, narrative: string | null) {

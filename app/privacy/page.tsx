@@ -36,7 +36,7 @@ export default function PrivacyPage() {
               The repos you can see, and for the ones you track, each week&apos;s activity: commit messages, pull request
               titles and descriptions, reviews and issues.
             </li>
-            <li>Your weekly reports, summaries and settings.</li>
+            <li>Your weekly reports, summaries and settings, and why your last automatic report failed, if it did.</li>
           </ul>
           <p className="mt-3">
             Data is kept in a Postgres database (Neon, Frankfurt) and the app runs on Vercel, which keeps standard request

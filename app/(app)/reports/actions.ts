@@ -6,8 +6,9 @@ import { db } from "@/db";
 import { reports } from "@/db/schema";
 import { aiReady, getAiKeys, noKey } from "@/lib/ai/providers";
 import { generatePeriodNarrative } from "@/lib/ai/narrative";
-import { editedModel, generateReport, getReport, markdownOptions, savedReports } from "@/lib/report/generate";
+import { clearReportError, editedModel, generateReport, getReport, markdownOptions, runAutoReport, savedReports } from "@/lib/report/generate";
 import { isPeriodKey, periodKey, periodLabel, PERIOD_KINDS, type PeriodKind } from "@/lib/report/periods";
+import { failureText } from "@/lib/report/failure";
 import { toMarkdown } from "@/lib/report/markdown";
 import type { WeekStats } from "@/lib/report/types";
 import { expireWeek, getSettings } from "@/lib/report/load";
@@ -32,6 +33,21 @@ export async function writeSummaryAction(weekStart: string): Promise<{ error?: s
     await generateReport(user, weekFrom(weekStart, settings.timezone), "manual", { withNarrative: true });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't write the summary." };
+  }
+  refresh();
+  return {};
+}
+
+/** Reruns the automatic report that last failed (Overview's notice). */
+export async function retryReportAction(): Promise<{ error?: string }> {
+  const user = await requireUser();
+  if (user.reportErrorWeek) {
+    const settings = await getSettings(user);
+    try {
+      await runAutoReport(user, weekFrom(user.reportErrorWeek, settings.timezone));
+    } catch (e) {
+      return { error: failureText(e) };
+    }
   }
   refresh();
   return {};
@@ -63,6 +79,7 @@ export async function saveSummaryAction(weekStart: string, text: string): Promis
         generatedAt: new Date(),
       })
       .where(and(eq(reports.userId, user.id), eq(reports.weekStart, weekStart)));
+    if (narrative) await clearReportError(user, weekStart);
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Couldn't save the summary." };
   }

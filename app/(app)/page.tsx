@@ -8,6 +8,7 @@ import { StatCards } from "@/components/stat-cards";
 import { WeekTrend } from "@/components/week-trend";
 import { EmptyState, LiveDot, OfflineNotice, PageHeader, Panel, PanelLink, Skeleton, primaryButtonClass } from "@/components/ui";
 import { AiKeyNotice } from "@/components/ai-key-notice";
+import { ReportFailedNotice } from "@/components/report-failed-notice";
 import { aiReady, getAiKeys, PROVIDERS } from "@/lib/ai/providers";
 import { deltas } from "@/lib/report/aggregate";
 import { getReport } from "@/lib/report/generate";
@@ -83,6 +84,10 @@ async function Overview({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         description={thisWeek.fetchedAt ? `Synced from GitHub ${fmtAgo(thisWeek.fetchedAt, now.getTime())}` : undefined}
         actions={<RegenerateButton weekStart={week.startDate} />}
       />
+
+      {user.reportError && user.reportErrorWeek && (
+        <ReportFailedNotice range={fmtRange(user.reportErrorWeek, addDays(user.reportErrorWeek, 6))} error={user.reportError} />
+      )}
 
       {(thisWeek.fetchError || lastWeek.fetchError) && <OfflineNotice fetchedAt={thisWeek.fetchedAt} now={now} />}
 

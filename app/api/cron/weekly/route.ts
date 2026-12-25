@@ -2,8 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, type User } from "@/db/schema";
-import { aiReady, getAiKeys } from "@/lib/ai/providers";
-import { generateReport, getReport } from "@/lib/report/generate";
+import { runAutoReport } from "@/lib/report/generate";
 import { getSettings, includedSources } from "@/lib/report/load";
 import { isValidDate, localDate, previousWeek, weekContaining, weekFrom } from "@/lib/report/week";
 
@@ -92,10 +91,7 @@ async function runFor(user: User, param: string | null) {
     ? weekFrom(param, settings.timezone)
     : previousWeek(weekContaining(now, settings.timezone, settings.weekStartDay));
 
-  // Keep a summary that's already there (written by hand, or by an earlier run); rewrite it from the report page.
-  const [existing, keys] = await Promise.all([getReport(user, week.startDate), getAiKeys(user.id)]);
-  const withNarrative = aiReady(settings, keys) && !existing?.narrative;
-  const report = await generateReport(user, week, "cron", { withNarrative });
+  const report = await runAutoReport(user, week);
   return {
     week: `${report.weekStart}..${report.weekEnd}`,
     narrative: report.narrative ? `${report.narrative.length} chars (${report.narrativeModel})` : null,
